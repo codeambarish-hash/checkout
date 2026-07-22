@@ -1,0 +1,2 @@
+# checkout
+smart check out
