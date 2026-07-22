@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Supermarket Checkout</title>
+
+  <!-- Barcode Library -->
+  <script src="https://unpkg.com/html5-qrcode"></script>
+
+  <!-- Professional UI CSS -->
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(120deg, #0f172a, #1e3a8a);
+      color: #fff;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: auto;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 32px;
+      letter-spacing: 1px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: rgba(30, 41, 59, 0.95);
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+      backdrop-filter: blur(10px);
+    }
+
+    input {
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      width: 100%;
+      background: #334155;
+      color: white;
+      margin-bottom: 10px;
+    }
+
+    input::placeholder {
+      color: #cbd5e1;
+    }
+
+    button {
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+
+    .add-btn {
+      background: #22c55e;
+      color: white;
+      width: 100%;
+    }
+
+    .add-btn:hover { background: #16a34a; }
+
+    .delete-btn {
+      background: #ef4444;
+      color: white;
+    }
+
+    .delete-btn:hover { background: #dc2626; }
+
+    .print-btn {
+      background: #3b82f6;
+      color: white;
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #475569;
+      text-align: center;
+    }
+
+    th {
+      background: #1e293b;
+    }
+
+    .summary p {
+      font-size: 18px;
+      margin: 8px 0;
+    }
+
+    .total {
+      font-size: 24px;
+      color: #22c55e;
+      font-weight: bold;
+    }
+
+    #reader {
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    @media(max-width: 768px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+  <h1>🛒 Smart Checkout System</h1>
+
+  <div class="layout">
+
+    <!-- Scanner + Input -->
+    <div class="card">
+      <h2>Scan Product</h2>
+      <div id="reader"></div>
+
+      <h3 style="margin-top:15px">Manual Entry</h3>
+      <input id="productName" placeholder="Product Name">
+      <input id="productPrice" type="number" placeholder="Price">
+      <input id="productQty" type="number" placeholder="Quantity">
+      <button class="add-btn" onclick="addItem()">Add to Bill</button>
+    </div>
+
+    <!-- Billing -->
+    <div class="card">
+      <h2>Billing</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Price</th>
+            <th>Qty</th>
+            <th>Total</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="billTable"></tbody>
+      </table>
+
+      <div class="summary">
+        <p>Subtotal: ₹<span id="subtotal">0</span></p>
+        <p>GST (5%): ₹<span id="gst">0</span></p>
+        <p class="total">Total: ₹<span id="total">0</span></p>
+      </div>
+
+      <button class="print-btn" onclick="printBill()">Print Bill</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let items = [];
+
+const productDB = {
+  "8901234567890": { name: "Milk", price: 50 },
+  "8909876543210": { name: "Bread", price: 30 },
+  "1234567890123": { name: "Rice", price: 80 }
+};
+
+function addItem() {
+  const name = productName.value;
+  const price = parseFloat(productPrice.value);
+  const qty = parseInt(productQty.value);
+
+  if (!name || !price || !qty) return alert("Fill all fields");
+
+  items.push({ name, price, qty });
+  renderTable();
+
+  productName.value = "";
+  productPrice.value = "";
+  productQty.value = "";
+}
+
+function removeItem(i) {
+  items.splice(i, 1);
+  renderTable();
+}
+
+function renderTable() {
+  billTable.innerHTML = "";
+  let subtotal = 0;
+
+  items.forEach((item, i) => {
+    let total = item.price * item.qty;
+    subtotal += total;
+
+    billTable.innerHTML += `
+      <tr>
+        <td>${item.name}</td>
+        <td>₹${item.price}</td>
+        <td>${item.qty}</td>
+        <td>₹${total}</td>
+        <td><button class='delete-btn' onclick='removeItem(${i})'>X</button></td>
+      </tr>`;
+  });
+
+  let gst = subtotal * 0.05;
+  let total = subtotal + gst;
+
+  subtotalEl = document.getElementById('subtotal');
+  gstEl = document.getElementById('gst');
+  totalEl = document.getElementById('total');
+
+  subtotalEl.innerText = subtotal.toFixed(2);
+  gstEl.innerText = gst.toFixed(2);
+  totalEl.innerText = total.toFixed(2);
+}
+
+function printBill() {
+  window.print();
+}
+
+// AUTO START SCANNER
+function startScanner() {
+  const qr = new Html5Qrcode("reader");
+
+  qr.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: 250 },
+    (code) => {
+      if (productDB[code]) {
+        let p = productDB[code];
+        productName.value = p.name;
+        productPrice.value = p.price;
+        productQty.value = 1;
+      }
+    }
+  ).catch(err => console.log(err));
+}
+
+// Start automatically on load
+window.onload = startScanner;
+</script>
+</body>
+</html>
